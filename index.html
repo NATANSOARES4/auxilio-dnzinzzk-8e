@@ -83,10 +83,24 @@ window.closeInstallBanner = function(){
 (function(){
   'use strict';
 
-  // ── 1A: Bloqueia botão direito ──
+  // Detecta dispositivo ANTES de qualquer proteção
+  var _isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+               (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var _isAndroid = /Android/.test(navigator.userAgent);
+  var _isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+  var _isMobile = _isIOS || _isAndroid;
+
+  // iOS e Safari = ZERO proteção, deixa passar tudo
+  if(_isIOS || _isSafari){
+    return; // Para aqui, não executa nada
+  }
+
+  // ── Só roda no Desktop / Android Chrome ──
+
+  // Bloqueia botão direito
   document.addEventListener('contextmenu', function(e){ e.preventDefault(); return false; });
 
-  // ── 1B: Bloqueia teclas de debug (F12, Ctrl+Shift+I/J/C/U, Ctrl+U) ──
+  // Bloqueia F12 e atalhos de debug
   document.addEventListener('keydown', function(e){
     if(
       e.key === 'F12' ||
@@ -98,7 +112,6 @@ window.closeInstallBanner = function(){
     }
   }, true);
 
-  // ── 1C: Detecta abertura de DevTools por tamanho de janela ──
   var _devOpen = false;
   var _blasted = false;
 
@@ -115,44 +128,44 @@ window.closeInstallBanner = function(){
     setTimeout(function(){ window.location.href = 'about:blank'; }, 1500);
   }
 
-  // Detecção por dimensão (devtools lateral/baixo)
-  setInterval(function(){
-    var th = 160;
-    if(
-      (window.outerWidth - window.innerWidth > th) ||
-      (window.outerHeight - window.innerHeight > th)
-    ){
-      if(!_devOpen){ _devOpen = true; blast(); }
-    } else {
-      _devOpen = false;
-    }
-  }, 800);
+  // Detecção por tamanho de janela — só desktop
+  if(!_isMobile){
+    setInterval(function(){
+      var th = 160;
+      if(
+        (window.outerWidth - window.innerWidth > th) ||
+        (window.outerHeight - window.innerHeight > th)
+      ){
+        if(!_devOpen){ _devOpen = true; blast(); }
+      } else {
+        _devOpen = false;
+      }
+    }, 800);
 
-  // ── 1D: Detecção via debugger timing ──
-  setInterval(function(){
-    var s = performance.now();
-    (function(){ var x = 0; debugger; x++; })();
-    var e = performance.now();
-    if(e - s > 100){ blast(); }
-  }, 3000);
+    // Detecção via debugger timing
+    setInterval(function(){
+      var s = performance.now();
+      (function(){ var x = 0; debugger; x++; })();
+      var e = performance.now();
+      if(e - s > 100){ blast(); }
+    }, 3000);
 
-  // ── 1E: Detecção via toString override (Chromium) ──
-  var _el = new Image();
-  Object.defineProperty(_el, 'id', {
-    get: function(){ blast(); }
-  });
-  setInterval(function(){
-    console.log(_el); // Se devtools aberto, acessa .id → blast
-    console.clear();
-  }, 2000);
+    // Detecção via toString (Chromium)
+    var _el = new Image();
+    Object.defineProperty(_el, 'id', {
+      get: function(){ blast(); }
+    });
+    setInterval(function(){
+      console.log(_el);
+      console.clear();
+    }, 2000);
+  }
 
-  // ── 1F: Desabilita seleção de texto ──
+  // Desabilita seleção e drag
   document.addEventListener('selectstart', function(e){ e.preventDefault(); });
-
-  // ── 1G: Desabilita drag ──
   document.addEventListener('dragstart', function(e){ e.preventDefault(); });
 
-  // ── 1H: Limpa console periodicamente ──
+  // Limpa console
   setInterval(function(){ try{ console.clear(); }catch(e){} }, 1000);
 
 })();
@@ -391,7 +404,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;b
 
           <div class="key-input-wrap">
             <svg class="ki" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <input type="password" id="key-input" placeholder="Ex: 124" maxlength="20" autocomplete="off" spellcheck="false" oninput="formatKey(this)" onkeydown="if(event.key==='Enter')tryAuth()">
+            <input type="password" id="key-input" placeholder="Ex: Dnzinzzk22" maxlength="20" autocomplete="off" spellcheck="false" oninput="formatKey(this)" onkeydown="if(event.key==='Enter')tryAuth()">
             <span class="key-eye" onclick="toggleVis()">
               <svg id="eye-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </span>
